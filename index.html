@@ -1,0 +1,393 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Sparkles, RefreshCw, Info, CheckCircle, XCircle, Trophy, Lightbulb, X, BookOpen } from 'lucide-react';
+
+// Dữ liệu 18 nguyên tố đầu tiên kèm Ứng dụng thực tế
+const ELEMENTS_DATA = [
+  { z: 1, symbol: 'H', name: 'Hydrogen', mass: 1, group: 1, period: 1, type: 'nonmetal', app: 'Nhiên liệu sạch cho tên lửa và xe hơi.' },
+  { z: 2, symbol: 'He', name: 'Helium', mass: 4, group: 8, period: 1, type: 'noble', app: 'Bơm vào khinh khí cầu và bóng bay.' },
+  { z: 3, symbol: 'Li', name: 'Lithium', mass: 7, group: 1, period: 2, type: 'metal', app: 'Thành phần chính trong pin điện thoại, laptop.' },
+  { z: 4, symbol: 'Be', name: 'Beryllium', mass: 9, group: 2, period: 2, type: 'metal', app: 'Làm cửa sổ ống tia X, hợp kim lò xo.' },
+  { z: 5, symbol: 'B', name: 'Boron', mass: 11, group: 3, period: 2, type: 'metalloid', app: 'Sản xuất thủy tinh chịu nhiệt, thuốc nhỏ mắt.' },
+  { z: 6, symbol: 'C', name: 'Carbon', mass: 12, group: 4, period: 2, type: 'nonmetal', app: 'Than chì (ruột bút chì), kim cương, sự sống.' },
+  { z: 7, symbol: 'N', name: 'Nitrogen', mass: 14, group: 5, period: 2, type: 'nonmetal', app: 'Bảo quản thực phẩm, sản xuất phân bón.' },
+  { z: 8, symbol: 'O', name: 'Oxygen', mass: 16, group: 6, period: 2, type: 'nonmetal', app: 'Duy trì sự hô hấp và sự cháy.' },
+  { z: 9, symbol: 'F', name: 'Fluorine', mass: 19, group: 7, period: 2, type: 'nonmetal', app: 'Có trong kem đánh răng để bảo vệ men răng.' },
+  { z: 10, symbol: 'Ne', name: 'Neon', mass: 20, group: 8, period: 2, type: 'noble', app: 'Làm đèn quảng cáo rực rỡ sắc màu.' },
+  { z: 11, symbol: 'Na', name: 'Sodium', mass: 23, group: 1, period: 3, type: 'metal', app: 'Thành phần chính của muối ăn (NaCl).' },
+  { z: 12, symbol: 'Mg', name: 'Magnesium', mass: 24, group: 2, period: 3, type: 'metal', app: 'Tạo ánh sáng chói trong pháo hoa, pháo sáng.' },
+  { z: 13, symbol: 'Al', name: 'Aluminium', mass: 27, group: 3, period: 3, type: 'metal', app: 'Làm vỏ máy bay, lon nước ngọt, đồ dùng bếp.' },
+  { z: 14, symbol: 'Si', name: 'Silicon', mass: 28, group: 4, period: 3, type: 'metalloid', app: 'Nguyên liệu làm chip máy tính, gốm sứ.' },
+  { z: 15, symbol: 'P', name: 'Phosphorus', mass: 31, group: 5, period: 3, type: 'nonmetal', app: 'Sản xuất diêm, pháo hoa, phân bón.' },
+  { z: 16, symbol: 'S', name: 'Sulfur', mass: 32, group: 6, period: 3, type: 'nonmetal', app: 'Làm thuốc súng, lưu hóa cao su.' },
+  { z: 17, symbol: 'Cl', name: 'Chlorine', mass: 35.5, group: 7, period: 3, type: 'nonmetal', app: 'Khử trùng nước bể bơi, nước sinh hoạt.' },
+  { z: 18, symbol: 'Ar', name: 'Argon', mass: 40, group: 8, period: 3, type: 'noble', app: 'Bơm vào bóng đèn sợi đốt để dây tóc không bị oxi hóa.' },
+];
+
+// Màu sắc theo loại nguyên tố
+const TYPE_COLORS = {
+  metal: 'bg-red-100 border-red-300 text-red-800',
+  nonmetal: 'bg-green-100 border-green-300 text-green-800',
+  noble: 'bg-purple-100 border-purple-300 text-purple-800',
+  metalloid: 'bg-yellow-100 border-yellow-300 text-yellow-800',
+  default: 'bg-white border-slate-300 text-slate-800'
+};
+
+const App = () => {
+  const [placedElements, setPlacedElements] = useState([]);
+  const [draggedElement, setDraggedElement] = useState(null);
+  const [selectedElement, setSelectedElement] = useState(null); // Cho chế độ click/tap
+  const [message, setMessage] = useState({ text: 'Kéo thẻ nguyên tố vào đúng ô trống!', type: 'info' });
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [shuffledCards, setShuffledCards] = useState([]);
+  
+  // State mới cho popup thông tin
+  const [infoPopup, setInfoPopup] = useState(null); // Chứa object element vừa thả đúng
+
+  // Khởi tạo game
+  useEffect(() => {
+    resetGame();
+  }, []);
+
+  const resetGame = () => {
+    // Reset danh sách đã đặt về rỗng (0 điểm)
+    setPlacedElements([]); 
+    
+    // Sử dụng toàn bộ 18 nguyên tố để xáo trộn (bao gồm cả H)
+    const allCards = [...ELEMENTS_DATA];
+    setShuffledCards(allCards.sort(() => Math.random() - 0.5));
+    
+    setMessage({ text: 'Quan sát Nhóm và Chu kỳ để tìm vị trí đúng!', type: 'info' });
+    setIsCompleted(false);
+    setSelectedElement(null);
+    setInfoPopup(null);
+  };
+
+  const handleDragStart = (e, element) => {
+    setDraggedElement(element);
+    setSelectedElement(element); // Cũng set selected để hightlight
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault(); // Cho phép drop
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const checkAnswer = (targetZ, inputElement) => {
+    if (targetZ === inputElement.z) {
+      // Đúng
+      const newPlaced = [...placedElements, targetZ];
+      setPlacedElements(newPlaced);
+      
+      // Xóa khỏi danh sách thẻ cần kéo
+      setShuffledCards(prev => prev.filter(c => c.z !== targetZ));
+      
+      setMessage({ text: `Chính xác!`, type: 'success' });
+      
+      // Hiện popup thông tin ứng dụng
+      setInfoPopup(inputElement);
+
+      // Reset trạng thái kéo/chọn
+      setDraggedElement(null);
+      setSelectedElement(null);
+
+      // Kiểm tra chiến thắng (Tổng 18 nguyên tố)
+      if (newPlaced.length === 18) {
+        setTimeout(() => setIsCompleted(true), 1500); // Đợi popup hiện xong mới chúc mừng
+      }
+      return true;
+    } else {
+      // Sai
+      setMessage({ text: `Sai rồi! ${inputElement.symbol} không thuộc nhóm/chu kỳ này.`, type: 'error' });
+      return false;
+    }
+  };
+
+  const handleDrop = (e, targetZ) => {
+    e.preventDefault();
+    if (!draggedElement) return;
+    checkAnswer(targetZ, draggedElement);
+  };
+
+  // Xử lý click (cho mobile hoặc người không thích kéo thả)
+  const handleCardClick = (element) => {
+    if (selectedElement && selectedElement.z === element.z) {
+      setSelectedElement(null); // Bỏ chọn
+    } else {
+      setSelectedElement(element);
+      setMessage({ text: `Đang chọn: ${element.name}. Hãy bấm vào ô trống trên bảng!`, type: 'info' });
+    }
+  };
+
+  const handleZoneClick = (targetZ) => {
+    // Nếu ô đã có người ở thì thôi
+    if (placedElements.includes(targetZ)) return;
+
+    if (selectedElement) {
+      checkAnswer(targetZ, selectedElement);
+    } else {
+      setMessage({ text: 'Hãy chọn một thẻ nguyên tố ở dưới trước!', type: 'warning' });
+    }
+  };
+
+  // Render một ô trong bảng tuần hoàn
+  const renderCell = (z) => {
+    const element = ELEMENTS_DATA.find(e => e.z === z);
+    const isPlaced = placedElements.includes(z);
+    
+    // Màu sắc card khi đã đặt đúng
+    const colorClass = isPlaced 
+      ? (TYPE_COLORS[element.type] || TYPE_COLORS.default)
+      : 'bg-slate-800/50 border-slate-600/50';
+
+    return (
+      <div 
+        key={z}
+        onDragOver={!isPlaced ? handleDragOver : undefined}
+        onDrop={!isPlaced ? (e) => handleDrop(e, z) : undefined}
+        onClick={() => !isPlaced && handleZoneClick(z)}
+        className={`
+          relative w-full aspect-[4/5] rounded-lg border-2 transition-all duration-300
+          ${isPlaced ? colorClass + ' shadow-md scale-100' : 'hover:bg-slate-700 cursor-pointer border-dashed scale-95 opacity-80'}
+          ${!isPlaced && selectedElement ? 'animate-pulse ring-2 ring-yellow-400 ring-offset-2 ring-offset-indigo-900' : ''}
+          flex flex-col items-center justify-center select-none p-1
+        `}
+      >
+        {/* Đã ẨN số Z mờ theo yêu cầu mới */}
+        {!isPlaced && (
+          <div className="w-2 h-2 rounded-full bg-white/10"></div>
+        )}
+
+        {/* Nội dung khi đã đặt đúng */}
+        {isPlaced && (
+          <>
+            <div className="absolute top-0.5 left-1 text-[8px] md:text-[10px] font-bold opacity-70">{element.z}</div>
+            <div className="absolute top-0.5 right-1 text-[8px] md:text-[10px] opacity-70">{element.mass}</div>
+            <div className="text-xl md:text-2xl font-bold mt-1">{element.symbol}</div>
+            <div className="text-[8px] md:text-[10px] font-medium truncate w-full text-center">{element.name}</div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // Component hiển thị nhãn chu kỳ (để tái sử dụng style)
+  const PeriodLabel = ({ text }) => (
+    <div className="flex items-center justify-center font-bold text-xs md:text-sm text-slate-400 opacity-60">
+      {text}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 text-white font-sans selection:bg-purple-500 relative">
+      
+      {/* Header */}
+      <header className="p-4 md:p-6 text-center space-y-2">
+        <h1 className="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-pink-300 drop-shadow-sm flex justify-center items-center gap-3">
+          <Sparkles className="text-yellow-400" />
+          TÌM NHÀ CHO NGUYÊN TỐ
+        </h1>
+        <p className="text-slate-300 text-sm md:text-base">Môn Khoa học tự nhiên 7 - Phần Hóa học</p>
+      </header>
+
+      {/* Main Game Area */}
+      <main className="max-w-5xl mx-auto px-2 md:px-4 pb-12">
+        
+        {/* Thanh trạng thái */}
+        <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 mb-6 flex flex-col md:flex-row justify-between items-center border border-white/20 shadow-xl">
+          <div className="flex items-center gap-4 mb-2 md:mb-0">
+             <div className="text-2xl font-bold font-mono bg-black/30 px-4 py-2 rounded-lg border border-white/10 text-yellow-400">
+               {placedElements.length}/18
+             </div>
+             <div className="flex flex-col">
+               <span className="text-xs text-slate-400 uppercase tracking-wider">Tiến độ</span>
+               <span className="text-sm font-medium">Hoàn thành bảng!</span>
+             </div>
+          </div>
+
+          <div className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors duration-300 ${
+            message.type === 'success' ? 'bg-green-500/20 text-green-300' :
+            message.type === 'error' ? 'bg-red-500/20 text-red-300' :
+            message.type === 'warning' ? 'bg-yellow-500/20 text-yellow-300' :
+            'bg-blue-500/20 text-blue-300'
+          }`}>
+            {message.type === 'success' ? <CheckCircle size={18}/> : 
+             message.type === 'error' ? <XCircle size={18}/> : <Info size={18}/>}
+            <span className="font-medium text-sm md:text-base">{message.text}</span>
+          </div>
+
+          <button 
+            onClick={resetGame}
+            className="mt-2 md:mt-0 flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-lg transition-all shadow-lg text-sm font-bold active:scale-95"
+          >
+            <RefreshCw size={16} /> Làm lại
+          </button>
+        </div>
+
+        {/* BẢNG TUẦN HOÀN (Drop Zones) */}
+        <div className="bg-black/20 p-4 rounded-2xl border border-white/10 shadow-inner mb-8 overflow-x-auto relative">
+           
+           {/* Grid Container */}
+           {/* Grid gồm 1 cột nhãn + 8 cột nguyên tố = 9 cột */}
+           {/* Cột đầu tiên rộng 2.5rem (để chứa CK 1...), các cột còn lại tự động */}
+          <div className="grid grid-cols-[2.5rem_repeat(8,minmax(0,1fr))] md:grid-cols-[3.5rem_repeat(8,minmax(0,1fr))] gap-2 md:gap-3 min-w-[650px] md:min-w-0">
+            
+            {/* Headers Row */}
+            {/* Ô góc trên cùng bên trái để trống */}
+            <div></div> 
+            {/* Các nhóm IA - VIIIA */}
+            {['IA', 'IIA', 'IIIA', 'IVA', 'VA', 'VIA', 'VIIA', 'VIIIA'].map((g, i) => (
+              <div key={i} className="text-center text-xs text-yellow-500/80 font-bold mb-1 border-b border-white/10 pb-1">{g}</div>
+            ))}
+
+            {/* Row 1 */}
+            <PeriodLabel text="CK 1" />
+            {renderCell(1)} {/* H */}
+            <div className="col-span-6"></div> {/* Khoảng trống */}
+            {renderCell(2)} {/* He */}
+
+            {/* Row 2 */}
+            <PeriodLabel text="CK 2" />
+            {renderCell(3)} {renderCell(4)} {renderCell(5)} {renderCell(6)} 
+            {renderCell(7)} {renderCell(8)} {renderCell(9)} {renderCell(10)}
+
+            {/* Row 3 */}
+            <PeriodLabel text="CK 3" />
+            {renderCell(11)} {renderCell(12)} {renderCell(13)} {renderCell(14)}
+            {renderCell(15)} {renderCell(16)} {renderCell(17)} {renderCell(18)}
+
+          </div>
+        </div>
+
+        {/* KHU VỰC THẺ BÀI (Draggable Items) */}
+        {!isCompleted && (
+          <div className="space-y-3">
+            <h3 className="text-slate-300 font-semibold flex items-center gap-2">
+              <span className="bg-white/20 w-6 h-6 rounded-full flex items-center justify-center text-xs">⬇</span>
+              Kho thẻ nguyên tố (Dựa vào số nhóm và chu kỳ để xếp)
+            </h3>
+            
+            <div className="flex flex-wrap gap-3 justify-center bg-white/5 p-4 rounded-xl border border-white/10 min-h-[140px]">
+              {shuffledCards.length === 0 ? (
+                 <div className="text-slate-500 italic flex items-center gap-2">
+                   Đã xếp hết thẻ!
+                 </div>
+              ) : (
+                shuffledCards.map((element) => (
+                  <div
+                    key={element.z}
+                    draggable="true"
+                    onDragStart={(e) => handleDragStart(e, element)}
+                    onClick={() => handleCardClick(element)}
+                    className={`
+                      w-20 h-24 md:w-24 md:h-28 rounded-lg cursor-grab active:cursor-grabbing
+                      flex flex-col items-center justify-between p-2 shadow-lg transition-all duration-200
+                      hover:-translate-y-1 hover:shadow-xl select-none
+                      ${selectedElement?.z === element.z ? 'ring-4 ring-yellow-400 scale-105 z-10' : ''}
+                      ${TYPE_COLORS[element.type] || 'bg-white text-slate-900'}
+                    `}
+                  >
+                    <div className="w-full flex justify-between items-start text-[10px] opacity-70 font-bold">
+                      <span>{element.z}</span>
+                      <span>{element.mass}</span>
+                    </div>
+                    <div className="text-2xl md:text-3xl font-extrabold tracking-tighter">{element.symbol}</div>
+                    <div className="text-[10px] md:text-xs font-medium truncate max-w-full">{element.name}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+      </main>
+
+      {/* POPUP THÔNG TIN (Hiện khi trả lời đúng) */}
+      {infoPopup && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200">
+           <div className="bg-white text-slate-900 p-6 rounded-2xl shadow-2xl max-w-sm w-full relative border-l-8 border-green-500 animate-in zoom-in-95 duration-200">
+              <button 
+                onClick={() => setInfoPopup(null)}
+                className="absolute top-2 right-2 p-1 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X size={20} />
+              </button>
+              
+              <div className="flex gap-4 items-start">
+                 <div className={`
+                    w-14 h-14 rounded-lg flex items-center justify-center shrink-0 text-xl font-black
+                    ${TYPE_COLORS[infoPopup.type]}
+                 `}>
+                    {infoPopup.symbol}
+                 </div>
+                 <div>
+                    <h3 className="font-bold text-lg flex items-center gap-2 text-slate-800">
+                      {infoPopup.name}
+                      <span className="text-xs px-2 py-0.5 bg-slate-200 rounded-full text-slate-600 font-normal">Z={infoPopup.z}</span>
+                    </h3>
+                    <div className="mt-2 text-sm text-slate-600 leading-relaxed bg-green-50 p-3 rounded-lg border border-green-100">
+                       <p className="flex gap-2 font-medium text-green-800 mb-1 items-center">
+                         <Lightbulb size={14} className="fill-green-600 text-green-600"/> Ứng dụng:
+                       </p>
+                       {infoPopup.app}
+                    </div>
+                 </div>
+              </div>
+              
+              <button 
+                 onClick={() => setInfoPopup(null)}
+                 className="mt-4 w-full py-2 bg-slate-900 text-white rounded-lg font-bold text-sm hover:bg-slate-800 transition-colors"
+              >
+                Đã hiểu, tiếp tục!
+              </button>
+           </div>
+        </div>
+      )}
+
+      {/* VICTORY MODAL */}
+      {isCompleted && !infoPopup && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 backdrop-blur-sm animate-in fade-in duration-500">
+          <div className="bg-gradient-to-b from-white to-slate-100 text-slate-900 p-8 rounded-3xl shadow-2xl max-w-md w-full text-center space-y-6 relative overflow-hidden border-4 border-yellow-400">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 via-yellow-500 to-blue-500"></div>
+            
+            <div className="inline-flex p-4 rounded-full bg-yellow-100 text-yellow-600 mb-2 shadow-inner">
+              <Trophy size={48} className="animate-bounce" />
+            </div>
+            
+            <h2 className="text-3xl font-black text-slate-800 uppercase tracking-tight">Xuất Sắc!</h2>
+            
+            <p className="text-slate-600 text-lg">
+              Chúc mừng em đã hoàn thành bảng tuần hoàn của 18 nguyên tố đầu tiên!
+            </p>
+
+            <div className="bg-slate-100 p-4 rounded-xl border border-slate-200">
+               <p className="font-bold text-slate-700 flex items-center justify-center gap-2">
+                 <BookOpen size={16}/> Kiến thức ghi nhớ:
+               </p>
+               <ul className="text-left text-sm text-slate-600 mt-2 space-y-2 pl-2">
+                 <li>✅ Số thứ tự ô = Số hiệu nguyên tử (Z).</li>
+                 <li>✅ Chu kỳ = Số lớp electron.</li>
+                 <li>✅ Nhóm = Số electron lớp ngoài cùng.</li>
+               </ul>
+            </div>
+            
+            <button 
+              onClick={resetGame}
+              className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-bold text-lg shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all"
+            >
+              Chơi Lại Ngay
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer className="text-center pb-8 text-slate-500 text-sm">
+        <p>© 2024 Trò chơi Giáo dục - KHTN 7</p>
+      </footer>
+
+    </div>
+  );
+};
+
+export default App;
